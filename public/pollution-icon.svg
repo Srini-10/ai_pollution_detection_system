@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="95" fill="#0ea5e9"/>
+  
+  <!-- Cloud shape representing pollution -->
+  <path d="M 50 110 Q 45 95 55 85 Q 60 75 70 75 Q 75 65 85 65 Q 95 65 100 75 Q 110 65 120 65 Q 130 65 135 75 Q 145 75 150 85 Q 160 95 155 110 Z" fill="white" opacity="0.9"/>
+  
+  <!-- Warning icon -->
+  <circle cx="100" cy="140" r="25" fill="#fbbf24"/>
+  <text x="100" y="155" font-family="Arial" font-size="30" font-weight="bold" text-anchor="middle" fill="#1f2937">!</text>
+  
+  <!-- Air particles -->
+  <circle cx="70" cy="60" r="3" fill="white" opacity="0.7"/>
+  <circle cx="130" cy="55" r="2.5" fill="white" opacity="0.7"/>
+  <circle cx="85" cy="50" r="2" fill="white" opacity="0.7"/>
+  <circle cx="115" cy="48" r="2.5" fill="white" opacity="0.7"/>
+</svg>
