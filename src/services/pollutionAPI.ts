@@ -12,8 +12,12 @@ const OPENWEATHER_BASE_URL = 'https://api.openweathermap.org/data/2.5';
 const OPENAQ_BASE_URL = 'https://api.openaq.org/v2';
 
 // API keys from environment variables
-const AQICN_API_KEY = import.meta.env.VITE_AQICN_API_KEY || 'demo';
-const OPENWEATHER_API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY || '';
+const rawAqicnKey = import.meta.env.VITE_AQICN_API_KEY;
+const rawOpenWeatherKey = import.meta.env.VITE_OPENWEATHER_API_KEY;
+
+// Check if keys are actually the placeholders from .env.local
+const AQICN_API_KEY = (rawAqicnKey && rawAqicnKey !== 'your_aqicn_api_key_here') ? rawAqicnKey : 'demo';
+const OPENWEATHER_API_KEY = (rawOpenWeatherKey && rawOpenWeatherKey !== 'your_openweather_api_key_here') ? rawOpenWeatherKey : '';
 
 /**
  * Fetch air quality data from AQICN API
@@ -170,6 +174,70 @@ export async function fetchOpenAQ(
     } catch (error) {
         console.error('Error fetching OpenAQ data:', error);
         return null;
+    }
+}
+
+/**
+ * Fetch regional air quality data for heatmap generation
+ * Generates synthetic clustered data based on the real central reading
+ * since open free APIs don't provide bulk regional bounding-box data without auth.
+ */
+export async function fetchRegionalPollution(
+    coordinates: { lat: number; lon: number },
+    radiusInMeters: number = 25000,
+    pointCount: number = 100
+): Promise<PollutionReading[]> {
+    try {
+        // Fetch the real central point
+        const centerData = await fetchPollutionData(coordinates);
+        if (!centerData) return [];
+
+        const readings: PollutionReading[] = [centerData];
+
+        // Approximate degrees for the radius
+        const radiusInDegrees = radiusInMeters / 111000;
+
+        for (let i = 0; i < pointCount; i++) {
+            // Random point in circle
+            const r = radiusInDegrees * Math.sqrt(Math.random());
+            const theta = Math.random() * 2 * Math.PI;
+
+            const latOffset = r * Math.cos(theta);
+            const lonOffset = r * Math.sin(theta);
+
+            // Create a radial color fade-out effect from center AQI to Green at edges (AQI ~ 10-20)
+            const distanceRatio = r / radiusInDegrees;
+            // Decay formula: drops smoothly from 1.0 at center to ~0.1 at the radius edge
+            const decay = Math.max(0.05, 1 - Math.pow(distanceRatio, 1.2));
+
+            // Apply decay with a little bit of natural randomness
+            const variance = decay * (1 + (Math.random() - 0.5) * 0.3);
+
+            const newAqi = Math.max(0, Math.round(centerData.aqi * variance));
+
+            readings.push({
+                ...centerData,
+                coordinates: {
+                    lat: coordinates.lat + latOffset,
+                    lon: coordinates.lon + lonOffset,
+                },
+                aqi: newAqi,
+                category: getAQICategory(newAqi),
+                pollutants: {
+                    pm25: centerData.pollutants.pm25 * variance,
+                    pm10: centerData.pollutants.pm10 * variance,
+                    o3: centerData.pollutants.o3 * variance,
+                    no2: centerData.pollutants.no2 * variance,
+                    so2: centerData.pollutants.so2 * variance,
+                    co: centerData.pollutants.co * variance,
+                },
+            });
+        }
+
+        return readings;
+    } catch (error) {
+        console.error('Error generating regional heatmap data:', error);
+        return [];
     }
 }
 
